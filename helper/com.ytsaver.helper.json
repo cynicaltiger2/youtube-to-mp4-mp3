@@ -1,0 +1,9 @@
+{
+    "name":  "com.ytsaver.helper",
+    "description":  "Video Saver helper (yt-dlp + FFmpeg)",
+    "path":  "yt_helper.bat",
+    "type":  "stdio",
+    "allowed_origins":  [
+                            "chrome-extension://bdmekaeeahlaoadlmdfnfllbpnihngpn/"
+                        ]
+}
