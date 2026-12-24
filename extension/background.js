@@ -34,7 +34,7 @@ function finish(next) {
   if (port) port.disconnect();
 }
 
-function start({ url, mode, title }) {
+function start({ url, mode, title, quality }) {
   if (state.status === 'running') return;
   const job = { mode, title };
   setState({ status: 'running', ...job, percent: null, phase: 'Starting…' });
@@ -53,7 +53,7 @@ function start({ url, mode, title }) {
     if (nativePort === port) finish({ status: 'error', ...job, message: friendlyDisconnect(err) });
   });
   // The helper checks the link again; it never trusts what we send.
-  port.postMessage({ cmd: 'download', url, mode });
+  port.postMessage({ cmd: 'download', url, mode, quality });
 }
 
 chrome.runtime.onConnect.addListener((port) => {

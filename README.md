@@ -1,6 +1,6 @@
 # Video Saver (personal) for Chrome on Windows
 
-Saves the YouTube video in your current tab as **MP4 (480p)** or **MP3 (best quality)** into your Downloads folder.
+Saves the YouTube video in your current tab as **MP4 (360p to 4K, you choose)** or **MP3 (best quality)** into your Downloads folder.
 It can also save the video's thumbnail as a JPG, in the largest size YouTube has.
 Everything runs on your own computer: a Chrome extension (the button) talks to a small Python helper,
 which runs **yt-dlp** (downloads) and **FFmpeg** (converts). There are no websites or servers in between.
@@ -62,6 +62,7 @@ Accept any prompts. Afterwards, **close PowerShell**.
 
 ### 5. Use it
 Open a YouTube video, click the Video Saver icon, then click **Download MP4**, **Download MP3** or **Download Thumbnail**.
+For MP4, pick the quality first (480p unless you change it). If the video doesn't have that quality, you get the next lower one.
 You can close the popup while it works. The icon badge shows the progress, ✓ when finished, and ! on an error.
 
 ## Keeping yt-dlp up to date
@@ -82,9 +83,9 @@ Optional: `winget uninstall -e --id yt-dlp.yt-dlp` (and `yt-dlp.FFmpeg`, `DenoLa
 ## Test checklist
 - [ ] On a non-YouTube page, the popup says to open a YouTube video, and there are no buttons.
 - [ ] On a video, the popup shows the right thumbnail and title.
-- [ ] **Download MP4**: progress moves, then "Finished!" appears with "Quality used: 480p" (or 360p or lower for old videos).
+- [ ] **Download MP4**: progress moves, then "Finished!" appears with "Quality used:" with the quality you chose (or lower if the video doesn't have it).
       The file plays in the Films & TV app or VLC.
-- [ ] A vertical **Shorts** video also downloads at 480p.
+- [ ] A vertical **Shorts** video also downloads at the chosen quality.
 - [ ] **Download MP3**: finishes, the file plays, and File Explorer → right-click → Properties → Details shows the title. The cover art shows in your music player.
 - [ ] **Download Thumbnail**: a JPG named after the video appears in Downloads, usually 1280x720 (480x360 for the old video `jNQXAC9IVRw`).
 - [ ] Start a download, close the popup, reopen it: progress is still shown.
@@ -114,8 +115,8 @@ Optional: `winget uninstall -e --id yt-dlp.yt-dlp` (and `yt-dlp.FFmpeg`, `DenoLa
 - Only your extension's ID is listed in the helper's `allowed_origins`, and the helper checks the caller's ID again itself.
 
 ## Assumptions I made
-1. **"480p, else 360p, else lower"** uses yt-dlp's `-S res:480`. It picks the largest resolution at or below 480, measured on the *shorter* side, so vertical Shorts work. YouTube only offers standard steps (480, 360, 240, 144), so this matches your rule. For ultra-wide films, YouTube's "480p" step is a little under 480 pixels tall, and that is the one chosen. As a safety net, the helper stops the download if anything above 480 is ever chosen.
-2. H.264 + AAC is *preferred* (`vcodec:h264,acodec:aac`). If a video has no H.264 at that size, another codec is merged into MP4 without re-encoding.
+1. **The MP4 quality is a maximum.** It uses yt-dlp's `-S res:<quality>`, which picks the largest resolution at or below your choice, measured on the *shorter* side, so vertical Shorts work. For ultra-wide films, each YouTube step is a little shorter than its name (a "480p" one is under 480 pixels tall), so "Quality used" can show a smaller number. As a safety net, the helper stops the download if anything above your choice is ever picked.
+2. H.264 + AAC is *preferred* (`vcodec:h264,acodec:aac`). If a video has no H.264 at that size (normal for 1440p and 4K), another codec (VP9 or AV1) is merged into MP4 without re-encoding. Some older players can't play those; VLC can.
 3. "Unsafe characters removed" means the Windows-forbidden characters `< > : " / \ | ? *` and control characters. The video ID is added to the name, like `Title [dQw4w9WgXcQ].mp4`, so two videos with the same title don't overwrite each other.
 4. Partial files go to your Windows temp folder (not Downloads, so OneDrive never syncs half-finished files). They are deleted after each download or cancel.
 5. Shorts, `/live/` and `/embed/` links count as video links. `music.youtube.com` doesn't.

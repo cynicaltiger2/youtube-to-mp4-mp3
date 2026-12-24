@@ -25,6 +25,7 @@ NO_WINDOW = 0x08000000  # CREATE_NO_WINDOW: no console flashes
 VIDEO_ID = re.compile(r'[A-Za-z0-9_-]{11}')
 YT_HOSTS = {'youtube.com', 'www.youtube.com', 'm.youtube.com'}
 OUTDATED_DAYS = 60
+QUALITIES = (2160, 1440, 1080, 720, 480, 360)  # keep in sync with popup.html
 
 # Chrome may have been started before winget changed PATH, so look in the usual places too.
 SEARCH_PATH = os.pathsep.join([
@@ -186,7 +187,7 @@ def ffmpeg_works(path):
 
 # ---------- download job ----------
 
-def build_args(ytdlp, ffmpeg, url, mode, out_dir, tmp_dir):
+def build_args(ytdlp, ffmpeg, url, mode, quality, out_dir, tmp_dir):
     args = [
         ytdlp,
         '--ignore-config',          # a user config can't add cookies or other options
@@ -211,9 +212,9 @@ def build_args(ytdlp, ffmpeg, url, mode, out_dir, tmp_dir):
     if mode == 'mp4':
         args += [
             '-f', 'bv*+ba/b',
-            # res = smallest side, so portrait Shorts work too. Largest at or under 480 means
-            # 480p, else 360p, else the next lower one.
-            '-S', 'res:480,vcodec:h264,acodec:aac',
+            # res = smallest side, so portrait Shorts work too. Picks the largest at or
+            # under the chosen quality.
+            '-S', f'res:{quality},vcodec:h264,acodec:aac',
             '--merge-output-format', 'mp4', '--remux-video', 'mp4',
             '--print', 'before_dl:FMT|%(width)s|%(height)s',
         ]
@@ -258,7 +259,7 @@ class Job:
 job = None
 
 
-def run_download(this_job, url, mode):
+def run_download(this_job, url, mode, quality):
     ytdlp, ffmpeg = find_tool('yt-dlp'), find_tool('ffmpeg')
     if not ytdlp:
         return send({'type': 'error', 'message': MSG_NO_YTDLP})
@@ -279,7 +280,7 @@ def run_download(this_job, url, mode):
     tail, result, last_sent = [], None, None
     send({'type': 'progress', 'percent': None, 'phase': 'Looking up the video…'})
     try:
-        this_job.proc = subprocess.Popen(build_args(ytdlp, ffmpeg, url, mode, out_dir, tmp_dir),
+        this_job.proc = subprocess.Popen(build_args(ytdlp, ffmpeg, url, mode, quality, out_dir, tmp_dir),
                                          stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                          stderr=subprocess.STDOUT, creationflags=NO_WINDOW, env=env)
         if this_job.cancelled:  # cancel arrived before the process existed
@@ -307,8 +308,9 @@ def run_download(this_job, url, mode):
             elif line.startswith('FMT|'):
                 _, w, h = (line.split('|') + [''] * 3)[:3]
                 res = resolution(w, h)
-                if res and res > 480:  # never download higher than 480p
-                    this_job.stop('This video has no 480p or lower version, so nothing was downloaded.')
+                if res and res > quality:  # never download higher than what was chosen
+                    this_job.stop(f'This video has no {quality}p or lower version, so nothing was downloaded. '
+                                  'Choose a higher quality.')
             elif line.startswith('DONE|'):
                 _, w, h, path = (line.split('|', 3) + [''] * 4)[:4]
                 result = (path, resolution(w, h))
@@ -374,8 +376,12 @@ def main():
             if not url or mode not in ('mp4', 'mp3'):
                 send({'type': 'error', 'message': 'That is not a valid YouTube video link.'})
                 continue
+            quality = msg.get('quality', 480)
+            if quality not in QUALITIES:
+                send({'type': 'error', 'message': 'That is not a valid video quality.'})
+                continue
             job = Job()
-            worker = threading.Thread(target=run_download, args=(job, url, mode), daemon=True)
+            worker = threading.Thread(target=run_download, args=(job, url, mode, quality), daemon=True)
             worker.start()
         elif cmd == 'cancel' and job:
             job.stop()
@@ -409,9 +415,9 @@ def self_test():
     assert classify_error('ERROR: something odd', True) == MSG_OUTDATED
     assert classify_error('ERROR: something odd', False) == 'Download failed: something odd'
     assert resolution('480', '854') == 480 and resolution('NA', '360') == 360 and resolution('NA', 'NA') is None
-    args = build_args('yt-dlp', 'ffmpeg', ok, 'mp4', 'D', 'T')
-    assert args[-2:] == ['--', ok] and 'res:480,vcodec:h264,acodec:aac' in args
-    assert '--audio-quality' in build_args('yt-dlp', 'ffmpeg', ok, 'mp3', 'D', 'T')
+    args = build_args('yt-dlp', 'ffmpeg', ok, 'mp4', 1080, 'D', 'T')
+    assert args[-2:] == ['--', ok] and 'res:1080,vcodec:h264,acodec:aac' in args
+    assert '--audio-quality' in build_args('yt-dlp', 'ffmpeg', ok, 'mp3', 480, 'D', 'T')
     print('Self-test passed. Downloads folder:', downloads_dir())
     print('yt-dlp:', find_tool('yt-dlp') or 'NOT FOUND')
     print('ffmpeg:', find_tool('ffmpeg') or 'NOT FOUND')

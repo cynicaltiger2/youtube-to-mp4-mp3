@@ -61,7 +61,7 @@ function saveFile(url, filename) {
 
 function render() {
   const running = state.status === 'running';
-  $('mp4').disabled = $('mp3').disabled = !video || running;
+  $('mp4').disabled = $('mp3').disabled = $('quality').disabled = !video || running;
   $('job').hidden = !running;
   const status = $('status');
   status.className = '';
@@ -88,7 +88,7 @@ port.onMessage.addListener((s) => { state = s; render(); });
 
 for (const mode of ['mp4', 'mp3']) {
   $(mode).addEventListener('click', () => {
-    if (video) port.postMessage({ cmd: 'start', mode, url: video.url, title: video.title });
+    if (video) port.postMessage({ cmd: 'start', mode, url: video.url, title: video.title, quality: Number($('quality').value) });
   });
 }
 $('saveThumb').addEventListener('click', async () => {
