@@ -40,14 +40,7 @@ winget install -e --id yt-dlp.yt-dlp
 ```
 
 This installs the official yt-dlp build from yt-dlp's GitHub releases. It also installs **yt-dlp.FFmpeg**
-(FFmpeg built by the yt-dlp team) and **Deno** (a JavaScript runtime that yt-dlp now needs to read YouTube pages).
 Accept any prompts. Afterwards, **close PowerShell**.
-
-*No winget? (it ships with Windows 11.)* Download the files by hand and put them all in the `helper` folder:
-- `yt-dlp.exe` from https://github.com/yt-dlp/yt-dlp/releases/latest
-- `ffmpeg.exe` and `ffprobe.exe` from the `bin` folder of the `ffmpeg-master-latest-win64-gpl.zip` at
-  https://github.com/yt-dlp/FFmpeg-Builds/releases (or a build linked from https://ffmpeg.org/download.html)
-- `deno.exe` from https://github.com/denoland/deno/releases/latest (`deno-x86_64-pc-windows-msvc.zip`)
 
 ### 3. Load the extension in Chrome
 1. Open Chrome and go to `chrome://extensions`.
