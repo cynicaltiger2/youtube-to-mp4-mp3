@@ -2,9 +2,9 @@
   "manifest_version": 3,
   "name": "Video Saver (personal)",
   "version": "1.0.0",
-  "description": "Save the YouTube video in the current tab as MP4 (480p) or MP3 using a helper on this computer.",
+  "description": "Save the YouTube video in the current tab as MP4 (480p) or MP3 using a helper on this computer, or save its thumbnail.",
   "minimum_chrome_version": "116",
-  "permissions": ["activeTab", "nativeMessaging"],
+  "permissions": ["activeTab", "downloads", "nativeMessaging"],
   "action": {
     "default_popup": "popup.html",
     "default_title": "Save this video"

@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id);
-let video = null; // { url, title } of the current tab, if it is a YouTube video
+let video = null; // { id, url, title } of the current tab, if it is a YouTube video
 let state = { status: 'idle' };
 
 // Same rules as the helper's canonical_url(): single videos on youtube.com or youtu.be only.
@@ -19,6 +19,44 @@ function videoId(raw) {
     id = u.pathname.slice(1).replace(/\/+$/, '');
   }
   return id && /^[A-Za-z0-9_-]{11}$/.test(id) ? id : null;
+}
+
+// Loads every size and returns the largest real one. YouTube answers a missing size with a
+// 120x90 grey placeholder, so onerror means a network problem, not a missing size.
+async function bestThumbnail(id) {
+  const sizes = await Promise.all(['maxresdefault', 'hq720', 'sddefault', 'hqdefault', 'mqdefault'].map((name) =>
+    new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error('YouTube could not be reached. Check your connection and try again.'));
+      img.src = `https://i.ytimg.com/vi/${id}/${name}.jpg`;
+    })));
+  const best = sizes.filter((img) => img.naturalWidth > 120).sort((a, b) => b.naturalWidth - a.naturalWidth)[0];
+  if (!best) throw new Error('This video has no thumbnail to download.');
+  return best;
+}
+
+// Same "Title [id]" naming as the helper. Chrome also rejects ~, invisible characters and leading dots.
+function thumbFilename({ id, title }) {
+  const safe = [...title.replace(/[<>:"/\\|?*~\p{Cc}\p{Cf}]+/gu, '')].slice(0, 150).join('').replace(/^[\s.]+/, '').trim();
+  return `${safe} [${id}].jpg`.trim();
+}
+
+// Resolves when the file is really on disk, not just when the download starts.
+function saveFile(url, filename) {
+  return new Promise((resolve, reject) => {
+    chrome.downloads.download({ url, filename }).then((id) => {
+      const check = async () => {
+        const [item] = await chrome.downloads.search({ id });
+        if (!item || item.state === 'in_progress') return;
+        chrome.downloads.onChanged.removeListener(check);
+        if (item.state === 'complete') resolve(item.filename.split(/[\\/]/).pop());
+        else reject(new Error(`The thumbnail was not saved (${item.error}).`));
+      };
+      chrome.downloads.onChanged.addListener(check);
+      check(); // it may have finished already
+    }, reject);
+  });
 }
 
 function render() {
@@ -53,6 +91,22 @@ for (const mode of ['mp4', 'mp3']) {
     if (video) port.postMessage({ cmd: 'start', mode, url: video.url, title: video.title });
   });
 }
+$('saveThumb').addEventListener('click', async () => {
+  const status = $('thumbStatus');
+  $('saveThumb').disabled = true;
+  status.className = '';
+  status.textContent = 'Saving thumbnail…';
+  try {
+    const best = await bestThumbnail(video.id);
+    const name = await saveFile(best.src, thumbFilename(video));
+    status.className = 'done';
+    status.textContent = `Thumbnail saved to Downloads:\n${name}\nSize: ${best.naturalWidth}x${best.naturalHeight}`;
+  } catch (e) {
+    status.className = 'error';
+    status.textContent = e.message;
+  }
+  $('saveThumb').disabled = false;
+});
 $('cancel').addEventListener('click', () => port.postMessage({ cmd: 'cancel' }));
 
 // activeTab lets us read this tab's URL and title because the user clicked our icon.
@@ -62,6 +116,7 @@ chrome.tabs.query({ active: true, currentWindow: true }).then(([tab]) => {
     $('none').hidden = false;
   } else {
     video = {
+      id,
       url: `https://www.youtube.com/watch?v=${id}`,
       title: (tab.title || '').replace(/^\(\d+\)\s*/, '').replace(/\s*-\s*YouTube$/, '') || 'YouTube video',
     };

@@ -1,6 +1,7 @@
 # Video Saver (personal) for Chrome on Windows
 
 Saves the YouTube video in your current tab as **MP4 (480p)** or **MP3 (best quality)** into your Downloads folder.
+It can also save the video's thumbnail as a JPG, in the largest size YouTube has.
 Everything runs on your own computer: a Chrome extension (the button) talks to a small Python helper,
 which runs **yt-dlp** (downloads) and **FFmpeg** (converts). There are no websites or servers in between.
 
@@ -19,6 +20,7 @@ extension\                  <- this project folder
 │  ├─ yt_helper.py          the local helper (runs yt-dlp)
 │  ├─ yt_helper.bat              (created by install.cmd)
 │  └─ com.ytsaver.helper.json    (created by install.cmd)
+├─ test_popup.js            checks the thumbnail logic (`node test_popup.js`)
 ├─ install.cmd / install.ps1     registers the helper with Chrome
 ├─ uninstall.cmd / uninstall.ps1 removes the registration
 └─ README.md
@@ -59,7 +61,7 @@ Accept any prompts. Afterwards, **close PowerShell**.
 4. **Fully close Chrome** (every window) and open it again.
 
 ### 5. Use it
-Open a YouTube video, click the Video Saver icon, then click **Download MP4** or **Download MP3**.
+Open a YouTube video, click the Video Saver icon, then click **Download MP4**, **Download MP3** or **Download Thumbnail**.
 You can close the popup while it works. The icon badge shows the progress, ✓ when finished, and ! on an error.
 
 ## Keeping yt-dlp up to date
@@ -84,6 +86,7 @@ Optional: `winget uninstall -e --id yt-dlp.yt-dlp` (and `yt-dlp.FFmpeg`, `DenoLa
       The file plays in the Films & TV app or VLC.
 - [ ] A vertical **Shorts** video also downloads at 480p.
 - [ ] **Download MP3**: finishes, the file plays, and File Explorer → right-click → Properties → Details shows the title. The cover art shows in your music player.
+- [ ] **Download Thumbnail**: a JPG named after the video appears in Downloads, usually 1280x720 (480x360 for the old video `jNQXAC9IVRw`).
 - [ ] Start a download, close the popup, reopen it: progress is still shown.
 - [ ] **Cancel** during a download says "cancelled", and no file appears in Downloads.
 - [ ] A video in a playlist (`watch?v=…&list=…`) downloads only that one video.
@@ -105,7 +108,7 @@ Optional: `winget uninstall -e --id yt-dlp.yt-dlp` (and `yt-dlp.FFmpeg`, `DenoLa
 | The popup shows the old video's title | YouTube updates the tab title slightly late. Close and reopen the popup. |
 
 ## Security and privacy notes
-- Permissions: only `activeTab` (read the current tab's address when you click the icon) and `nativeMessaging`. No access to all websites, no cookies, no storage, no tracking.
+- Permissions: only `activeTab` (read the current tab's address when you click the icon), `downloads` (save the thumbnail) and `nativeMessaging`. No access to all websites, no cookies, no storage, no tracking.
 - Links are checked in the popup and again in the helper. Only single videos on `youtube.com`, `www.`/`m.youtube.com` and `youtu.be` are accepted, and the link is rebuilt as `https://www.youtube.com/watch?v=ID`.
 - yt-dlp is started with an argument list (never a shell command), with `--ignore-config` (so no config file can add cookies) and `--no-playlist`.
 - Only your extension's ID is listed in the helper's `allowed_origins`, and the helper checks the caller's ID again itself.

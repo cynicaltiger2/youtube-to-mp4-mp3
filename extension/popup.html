@@ -14,7 +14,7 @@
     button:focus-visible { outline: 2px solid #174ea6; outline-offset: 2px; }
     #cancel { background: #5f6368; }
     progress { width: 100%; margin-top: 10px; }
-    #status { margin: 8px 0 0; white-space: pre-wrap; }
+    #status, #thumbStatus { margin: 8px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
     .done { color: #1e8e3e; font-weight: 600; }
     .error { color: #c5221f; }
   </style>
@@ -28,6 +28,8 @@
       <button id="mp4" disabled>Download MP4</button>
       <button id="mp3" disabled>Download MP3</button>
     </div>
+    <div class="row"><button id="saveThumb">Download Thumbnail</button></div>
+    <p id="thumbStatus" role="status" aria-live="polite"></p>
   </div>
   <div id="job" hidden>
     <progress id="bar" max="100"></progress>
